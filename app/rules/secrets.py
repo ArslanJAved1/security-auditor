@@ -250,6 +250,7 @@ class _Search:
         self.pointers = pointers
         self.budget = Budget(2_000_000)
         self.outcomes: list[Outcome] = []
+        self.texts: set[str] = set()  # the secrets themselves; never shown or stored
 
     def walk(self, tree: Tree, key: str, forced: bool = False) -> None:
         self.budget.spend()
@@ -340,6 +341,7 @@ class _Search:
         if status is Status.PASS:
             self.outcomes.append(PASSED)
             return
+        self.texts.update((secret, *value.literals()))
         text = " ".join((secret, *value.literals()))
         hidden = not SAFE_NAME.fullmatch(key) or _is_known_token(key)
         where = "" if hidden or _shares_text(key, text) else key
@@ -425,7 +427,7 @@ def _targets(result: ParseResult) -> list[_Target]:
     ]
 
 
-def check_secrets(target: _Target) -> list[Outcome]:
+def _search(target: _Target) -> _Search:
     name = target.address.rsplit(".", 1)[-1]
     if target.pointers.keys() & {f"variable {name}", f"parameter {name}"}:
         if target.address in (f"variable.{name}", f"Parameters.{name}"):
@@ -433,7 +435,16 @@ def check_secrets(target: _Target) -> list[Outcome]:
     search = _Search(target.pointers)
     # A variable or parameter's own name says what its default holds.
     search.walk(target.attributes, name)
-    return search.outcomes
+    return search
+
+
+def check_secrets(target: _Target) -> list[Outcome]:
+    return _search(target).outcomes
+
+
+def secret_texts(result: ParseResult) -> set[str]:
+    """Every secret found, so the AI review can keep them out of its request."""
+    return {text for target in _targets(result) for text in _search(target).texts if text}
 
 
 HARDCODED_SECRET = Rule(

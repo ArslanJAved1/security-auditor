@@ -26,7 +26,7 @@ def test_openapi_docs_available(client):
 
 
 def test_tables_created_on_startup(client, app):
-    assert set(inspect(app.state.engine).get_table_names()) == {"scans", "findings"}
+    assert set(inspect(app.state.engine).get_table_names()) == {"scans", "findings", "ai_reviews"}
 
 
 def test_unknown_route_uses_error_shape(client):

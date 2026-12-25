@@ -3,6 +3,7 @@
 import asyncio
 import json
 import logging
+import os
 import pickle
 import sys
 
@@ -19,13 +20,15 @@ class Scanner:
         self.settings = settings
         self.slots = asyncio.Semaphore(settings.max_parallel_scans)
 
-    async def scan(self, upload: Upload) -> dict:
+    async def scan(self, upload: Upload, for_ai: bool = False) -> dict:
+        """``for_ai`` adds the redacted data for an AI review, as ``ai``."""
         job = pickle.dumps(
             {
                 "files": upload.files,
                 "warnings": upload.warnings,
                 "errors": upload.errors,
                 "memory": self.settings.max_scan_memory_bytes,
+                "for_ai": for_ai,
             }
         )
         async with self.slots:
@@ -46,8 +49,10 @@ class Scanner:
         return result
 
     async def _run(self, job: bytes) -> tuple[bytes, int | None]:
+        # This process reads untrusted files, so it gets no Anthropic credentials.
+        env = {k: v for k, v in os.environ.items() if not k.upper().startswith("ANTHROPIC_")}
         process = await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "app.worker", cwd=ROOT,
+            sys.executable, "-m", "app.worker", cwd=ROOT, env=env,
             stdin=asyncio.subprocess.PIPE, stdout=asyncio.subprocess.PIPE,
             # A crash message from Python could quote the upload.
             stderr=asyncio.subprocess.DEVNULL,

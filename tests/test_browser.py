@@ -6,6 +6,7 @@ that is not to the test server is blocked, so these also prove it works offline.
 
 import os
 import re
+import shutil
 import socket
 import subprocess
 import sys
@@ -19,6 +20,8 @@ import pytest
 
 playwright = pytest.importorskip("playwright.sync_api")
 from playwright.sync_api import Error, expect, sync_playwright  # noqa: E402
+
+from tests.fake_anthropic import answer, fake_api  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 SAMPLES = ROOT / "samples"
@@ -47,12 +50,35 @@ def browser():
 
 
 @pytest.fixture
-def server(tmp_path):
+def ai_env(tmp_path, request):
+    """Settings that point the real SDK at a fake API on this computer."""
+    options = request.node.get_closest_marker("ai").kwargs
+    with fake_api(**options) as api:
+        request.node.ai_requests = api.seen
+        yield {
+            "ANTHROPIC_BASE_URL": api.url, "ANTHROPIC_API_KEY": "fake", "HOME": str(tmp_path),
+            "NO_PROXY": "127.0.0.1",
+        }
+
+
+@pytest.fixture
+def server(tmp_path, request):
     with socket.socket() as s:
         s.bind(("127.0.0.1", 0))
         port = s.getsockname()[1]
     env = os.environ | {"AUDITOR_PORT": str(port), "AUDITOR_DATABASE_URL": f"sqlite:///{tmp_path}/ui.db"}
-    process = subprocess.Popen([sys.executable, "main.py"], cwd=ROOT, env=env,
+    env.pop("AUDITOR_AI_REVIEW", None)
+    if request.node.get_closest_marker("ai"):
+        env |= {"AUDITOR_AI_REVIEW": "on"} | request.getfixturevalue("ai_env")
+    # A copy, because main.py reads the .env beside it: never the project's own.
+    folder = tmp_path / "project"
+    folder.mkdir()
+    shutil.copy(ROOT / "main.py", folder)
+    env["PYTHONPATH"] = str(ROOT)
+    if request.node.get_closest_marker("dotenv"):
+        names = ("AUDITOR_AI_REVIEW", "ANTHROPIC_API_KEY")
+        (folder / ".env").write_text("".join(f"{name}={env.pop(name)}\n" for name in names))
+    process = subprocess.Popen([sys.executable, "main.py"], cwd=folder, env=env,
                                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     url = f"http://127.0.0.1:{port}"
     try:
@@ -525,3 +551,104 @@ def test_every_state_has_a_word_and_a_symbol(page):
     for words in tags:
         symbol, word = words.split(maxsplit=1)
         assert symbol in "‼▲◆•✓?✕" and word.strip().isprintable() and len(word) > 2
+
+
+# --- the AI review ---
+
+LABEL = "AI suggestions, not part of the score. Please check them."
+UNDECIDED = ("main.tf", b"""
+variable "enc" {}
+variable "prod" {}
+resource "aws_ebs_volume" "absent" { encrypted = var.enc }
+resource "aws_ebs_volume" "choice" { encrypted = var.prod ? true : false }
+""")
+
+
+def hostile(data):
+    reply = answer(data)
+    reply["findings"][1]["reason"] = "<img src=x onerror=alert(1)><b>bold</b> " + "long" * 60
+    reply["extra_risks"][0]["title"] = "<script>alert(1)</script>"
+    return reply
+
+
+def test_no_sign_of_the_ai_review_when_it_is_off(page):
+    expect(page.get_by_label("Ask AI to review")).to_be_hidden()
+    scan(page, UNDECIDED)
+    expect(page.locator("#findings tr")).to_have_count(2)
+    expect(page.locator("#ai")).to_be_hidden()
+
+
+@pytest.mark.ai
+@pytest.mark.dotenv
+def test_the_checkbox_appears_when_an_env_file_turns_it_on(page, request):
+    box = page.get_by_label("Ask AI to review")
+    expect(box).to_be_visible()
+    expect(box).not_to_be_checked()
+    scan(page, UNDECIDED)
+    assert request.node.ai_requests == []
+    box.check()
+    scan(page, UNDECIDED)
+    expect(page.locator("#ai-suggestions tr")).to_have_count(2)
+    assert len(request.node.ai_requests) == 1
+
+
+@pytest.mark.ai(reply=hostile)
+@pytest.mark.parametrize("width", [1280, 360])
+def test_ai_review_section(page, request, width):
+    page.set_viewport_size({"width": width, "height": 900})
+    box = page.get_by_label("Ask AI to review")
+    expect(box).not_to_be_checked()
+    expect(page.get_by_text("Redacted settings will be sent to Anthropic.")).to_be_visible()
+    scan(page, UNDECIDED, label="Not asked")
+    expect(page.locator("#ai")).to_be_hidden()
+    assert request.node.ai_requests == []
+
+    box.check()
+    scan(page, UNDECIDED, label="Asked")
+    section = page.get_by_role("region", name=LABEL)
+    expect(section).to_be_visible()
+    expect(section.get_by_role("heading", name=LABEL)).to_be_visible()
+    rows = section.locator("#ai-suggestions tr")
+    expect(rows).to_have_count(2)
+    expect(rows.nth(0)).to_contain_text("Cannot tell")
+    expect(rows.nth(1)).to_contain_text("Likely risky")
+    expect(rows.nth(1)).to_contain_text("<b>bold</b>")  # shown as typed, not as HTML
+    expect(section.locator("#ai-risks tr")).to_contain_text("<script>alert(1)</script>")
+    assert section.locator("img, b, script").count() == 0
+    assert page.evaluate("document.documentElement.scrollWidth") <= width
+    # Apart from the findings and the score.
+    expect(page.locator("#findings tr")).to_have_count(2)
+    expect(page.locator("#findings")).not_to_contain_text("Likely risky")
+    expect(page.locator("#note")).to_contain_text("Incomplete: 2 unknown checks")
+    expect(box).not_to_be_checked()  # asked for one scan at a time
+    assert len(request.node.ai_requests) == 1
+
+    # Kept with its scan.
+    page.get_by_role("button", name="Open Not asked").click()
+    expect(page.locator("#scan-name")).to_have_text("Not asked")
+    expect(section).to_be_hidden()
+    page.get_by_role("button", name="Open Asked").click()
+    expect(section).to_be_visible()
+
+
+@pytest.mark.ai(status=400)
+def test_a_failed_ai_review_is_explained(page):
+    page.get_by_label("Ask AI to review").check()
+    scan(page, UNDECIDED)
+    section = page.get_by_role("region", name=LABEL)
+    expect(section).to_contain_text("AI review unavailable")
+    expect(section).to_contain_text("did not accept the request")
+    expect(section).not_to_contain_text("SERVER-DETAIL")
+    expect(section.locator("table:visible")).to_have_count(0)
+    expect(page.locator("#findings tr")).to_have_count(2)
+
+
+@pytest.mark.ai()
+def test_what_was_left_out_is_said(page):
+    volumes = "\n".join(
+        f'variable "v{n}" {{}}\nresource "aws_ebs_volume" "n{n}" {{\n  encrypted = var.v{n}\n}}'
+        for n in range(23)
+    )
+    page.get_by_label("Ask AI to review").check()
+    scan(page, ("main.tf", volumes.encode()))
+    expect(page.locator("#ai")).to_contain_text("Left out because of the size limit: 3 unknown findings.")

@@ -30,7 +30,7 @@ def boolean(value: Value) -> Value:
         return value
     known = {"true": True, "false": False}.get(str(value.data).lower())
     if known is None:
-        return unresolved("a value that is not true or false", value.at)
+        return unresolved("a value that is not true or false", value.at, in_files=True)
     return replace(value, data=known)
 
 
@@ -40,7 +40,7 @@ def number(value: Value) -> Value:
     try:
         return replace(value, data=int(str(value.data)))
     except ValueError:
-        return unresolved("a value that is not a whole number", value.at)
+        return unresolved("a value that is not a whole number", value.at, in_files=True)
 
 
 def values(tree: Tree, at: Location) -> list[Value]:

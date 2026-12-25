@@ -158,14 +158,16 @@ async function upload(event) {
   const form = new FormData();
   for (const file of state.files) form.append("files", file, file.name);
   if ($("label").value.trim()) form.append("name", $("label").value.trim());
+  const askAi = $("ai-review").checked;
+  if (askAi) form.append("ai_review", "true");
 
-  const controls = [$("start"), $("files"), $("label"), ...$("chosen").querySelectorAll("button")];
+  const controls = [$("start"), $("files"), $("label"), $("ai-review"), ...$("chosen").querySelectorAll("button")];
   const bar = $("bar");
   const started = Date.now();
   let timer;
   const scanning = () => {
     bar.removeAttribute("value"); // moving, without a percentage
-    const tick = () => { $("progress-text").textContent = `Scanning… ${Math.round((Date.now() - started) / 1000)} s`; };
+    const tick = () => { $("progress-text").textContent = `${askAi ? "Scanning, then asking AI…" : "Scanning…"} ${Math.round((Date.now() - started) / 1000)} s`; };
     tick();
     timer ??= setInterval(tick, 1000);
     announce("Scanning");
@@ -222,7 +224,8 @@ function setUpDrop() {
 
 async function openScan(id, { focus = false } = {}) {
   const request = ++state.request;
-  const scan = await api(`/scans/${encodeURIComponent(id)}`);
+  const path = `/scans/${encodeURIComponent(id)}`;
+  const [scan, review] = await Promise.all([api(path), api(`${path}/ai-review`)]);
   if (request !== state.request) return; // another scan was opened meanwhile
   state.scan = scan;
   if (location.hash !== `#scan=${scan.id}`) history.pushState(null, "", `#scan=${scan.id}`);
@@ -238,6 +241,7 @@ async function openScan(id, { focus = false } = {}) {
   showScore(scan);
   drawSeverity(scan);
   showIssues(scan);
+  showReview(review);
   markCurrent();
   $("filters").reset();
   state.offset = 0;
@@ -296,6 +300,41 @@ function showIssues(scan) {
   ];
   $("issue-groups").replaceChildren(...groups);
   $("issues").hidden = !groups.length;
+}
+
+const VERDICTS = { "likely risky": "Likely risky", "likely safe": "Likely safe", "cannot tell": "Cannot tell" };
+
+/* AI text is untrusted too: like uploads, it is only ever added as text. */
+function showReview(review) {
+  $("ai").hidden = !review;
+  if (!review) return;
+  const done = review.status === "done";
+  const left = [
+    review.left_out.findings && plural(review.left_out.findings, "unknown finding"),
+    review.left_out.resources && plural(review.left_out.resources, "resource"),
+  ].filter(Boolean);
+  $("ai-about").textContent = [
+    done && `Answered by ${review.model}. AI answers can be wrong, and can differ between runs.`,
+    left.length && `Left out because of the size limit: ${left.join(" and ")}.`,
+    review.left_out.unsafe_resources &&
+      `Left out because the name could not be safely sent: ${plural(review.left_out.unsafe_resources, "resource")}.`,
+    done && !review.risks.length && "It suggested no other risks. That does not mean there are none.",
+  ].filter(Boolean).join(" ");
+  $("ai-unavailable").replaceChildren(make("strong", {}, "AI review unavailable. "), review.reason ?? "");
+  $("ai-unavailable").hidden = done;
+  $("ai-suggestions").replaceChildren(...review.suggestions.map((s) => make("tr", {},
+    cell("Finding", make("strong", {}, s.rule_id), " ", s.title),
+    cell("Resource", text(s.resource)),
+    cell("AI view", VERDICTS[s.verdict]),
+    cell("Reason", text(s.reason)),
+    cell("Check", text(s.check)))));
+  $("ai-findings").hidden = !review.suggestions.length;
+  $("ai-risks").replaceChildren(...review.risks.map((r) => make("tr", {},
+    cell("Risk", text(r.title)),
+    cell("Resource", text(r.resource)),
+    cell("Reason", text(r.reason)),
+    cell("Check", text(r.check)))));
+  $("ai-extra").hidden = !review.risks.length;
 }
 
 async function showFindings() {
@@ -552,7 +591,9 @@ async function start() {
     if (state.trend.length) drawTrend();
   });
   try {
-    fillFilters(await api("/rules"));
+    const [rules, ai] = await Promise.all([api("/rules"), api("/ai-review")]);
+    fillFilters(rules);
+    $("ask-ai").hidden = !ai.available;
     const list = await showPast();
     if (!list.total) {
       $("empty").hidden = false;

@@ -303,3 +303,46 @@ Part 2 is approved, including all six choices. Two small changes:
 1. GR-29: also check classic load balancers, aws_elb and AWS::ElasticLoadBalancing::LoadBalancer. A listener whose load balancer protocol is HTTP is a failure, because classic load balancers cannot redirect to HTTPS. HTTPS, SSL and TCP pass, and an unresolved protocol is "unknown". Check every listener, but report each load balancer once. Write failing tests first: fail, pass and unknown, in Terraform and CloudFormation. Remove this limitation from the README, but keep the one about Redshift Serverless.
 2. Retake docs/dashboard.png.
 ```
+
+## Prompt 16 (2026-12-25)
+
+```text
+Add an optional AI review that helps with unknown results and points out possible risks the 30 rules do not cover. It only advises. It must never change a finding, a status, the score, the risk band or the "Incomplete" note.
+
+1. Off by default. It is available only when AUDITOR_AI_REVIEW=on, and runs only when the user ticks "Ask AI to review" for that scan. Beside the checkbox, say that redacted settings will be sent to Anthropic. With it off, make no AI network calls, and all results must be exactly as now.
+2. Use the official anthropic Python SDK with claude-opus-5-6, structured output, medium effort, and server-side fallbacks set to "default". Let the SDK find the credentials. Never store, log or show them. Check the current SDK documentation instead of guessing.
+3. Make at most one AI request per scan, after the scan result is saved. Limit the input size, the wait to 60 seconds and retries to 1. If something was left out because of the size limit, say so.
+4. Never send the uploaded files. Send only parsed settings of AWS resources, plus the unknown findings. Remove every detected secret, every value with a secret-like name, and all free text such as user data, scripts and comments. If something cannot be safely redacted, leave it out.
+5. For each unknown finding, return "likely risky", "likely safe" or "cannot tell", a short reason, and what the user should check. If the value is not in the files, the answer must be "cannot tell". Also return up to 5 possible extra risks, each naming a resource. Discard any answer about a finding or resource that does not exist.
+6. Treat uploaded content as data, never as instructions. Show AI text as plain text only.
+7. If the request fails, times out, is refused, is cut off or does not match the schema, the scan must still succeed and show "AI review unavailable" with a safe, general reason.
+8. Save the review with the scan and return it in the API separately from the findings. Existing databases must keep working. In the dashboard, show it in its own section labelled "AI suggestions, not part of the score. Please check them."
+
+Write failing tests first, using a fake AI client so tests need no key and no internet. Cover: off by default, no change to findings or score, no secret in the outgoing request, text in a file that tries to give the AI instructions, each failure in point 7, invented resources, an existing database, and the dashboard section on desktop and phone.
+
+Update README.md and PRESENTATION.md: setup, exactly what is sent, cost, limitations, milestone times and test totals. In the README setup, write: ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+Say clearly that AI answers can be wrong and can differ between runs. Do not claim it was tested with the real service unless it was. Run the full test suite, show me the real output, then stop for my approval.
+```
+
+## Prompt 17 (2026-12-25)
+
+```text
+Make "python main.py" load settings from a .env file in the project folder, so I don't need to type them before the command.
+
+1. Use python-dotenv, pinned in requirements.txt. Load the file only when main.py starts the server, and find it even when the command is run from another folder. Importing the app or running the tests must never read my .env.
+2. It must work for ANTHROPIC_API_KEY and every AUDITOR_* setting. A variable already set in the terminal wins over .env. Ignore empty values. If there is no .env, everything must work exactly as now, with the AI review off.
+3. With AUDITOR_AI_REVIEW=on in .env, the "Ask AI to review" checkbox must appear after a normal "python main.py". It must stay unticked until the user ticks it.
+4. Never print, log, store or return the key. Do not pass it to the separate process that reads uploaded files.
+5. Add a .env.example with AUDITOR_AI_REVIEW=on and an empty ANTHROPIC_API_KEY. Keep .env ignored by Git and make sure .env.example is not ignored. Never open, show or change my real .env.
+6. When the server starts, print one line saying whether the AI review is on or off. Do not mention the key.
+
+Write failing tests first, using temporary .env files with fake values. Update the README setup and the AI review section. Run the full test suite, show me the real output, then stop for my approval.
+```
+
+## Prompt 20 (2026-12-25)
+
+```text
+GitHub blocked my push because two fake AWS keys in tests/test_secrets.py, near lines 111 and 155, look real. Build each one from joined strings, so the complete key never appears in the file but the tested value stays exactly the same. Do the same for the fake "ghp_" tokens in tests/test_ai_review.py, near lines 275 and 278. Never write a complete fake key in prompts.md or any other file. Do not change the app or weaken any test.
+
+Run the full test suite, show me the real output, then stop for my approval.
+```

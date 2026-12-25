@@ -26,11 +26,17 @@ class Settings:
     max_scan_memory_bytes: int = 3 * 1024 * MB
     max_parallel_scans: int = 2
 
+    # Lets users ask Anthropic's AI to comment on a scan. Only "on" turns it on.
+    ai_review: bool = False
+
     @classmethod
     def from_env(cls) -> "Settings":
         values = {}
         for item in fields(cls):
             text = os.getenv(f"AUDITOR_{item.name.upper()}")
             if text is not None:
-                values[item.name] = int(text) if item.type in (int, "int") else text
+                if item.type is bool:
+                    values[item.name] = text.strip().lower() == "on"
+                else:
+                    values[item.name] = int(text) if item.type is int else text
         return cls(**values)

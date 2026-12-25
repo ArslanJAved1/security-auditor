@@ -5,8 +5,8 @@ from dataclasses import replace
 
 from app.core.resources import Issue, RawResource
 from app.core.values import (
-    Block, Budget, EvaluationLimit, Location, Tree, Value, choice, join_text, literals_in,
-    mark_unknowns, origins_in, rebase, reference, unmark, unresolved,
+    Block, Budget, EvaluationLimit, Location, Tree, Value, all_in_files, choice, join_text,
+    literals_in, mark_unknowns, origins_in, rebase, reference, unmark, unresolved,
 )
 from app.parsers.documents import DocumentError, load_json, load_yaml
 
@@ -15,6 +15,8 @@ SUB_VARIABLE = re.compile(r"\$\{([^}]*)\}")
 DYNAMIC = re.compile(r"(\{\{resolve:[^{}]*\}\})")
 # Resources whose attributes are whatever their author returns.
 OPAQUE_TYPES = ("Custom::", "AWS::CloudFormation::")
+# These answer from somewhere other than the template.
+READS_OUTSIDE = {"ImportValue", "GetAZs", "Transform"}
 
 
 class Template:
@@ -165,6 +167,7 @@ class Template:
             return unresolved(
                 "Fn::FindInMap with a key that is not known", at,
                 candidates=literals_in(self.mappings.get(str(table), [])),
+                in_files=str(table) in self.mappings,
             )
         elif name == "Select" and len(items) == 2 and isinstance(items[0], Value):
             index, choices = items
@@ -176,6 +179,7 @@ class Template:
         return unresolved(
             f"the function Fn::{name}", at,
             candidates=literals_in(value), origins=origins_in(value),
+            in_files=name not in READS_OUTSIDE and all_in_files(value),
         )
 
     def _sub(self, argument: Tree, at: Location) -> Tree:

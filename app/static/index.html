@@ -38,6 +38,10 @@
           </div>
           <button id="start" type="submit" class="primary">Scan files</button>
         </div>
+        <div id="ask-ai" class="ask" hidden>
+          <label><input id="ai-review" type="checkbox" aria-describedby="ai-hint"> Ask AI to review</label>
+          <span id="ai-hint" class="hint">Redacted settings will be sent to Anthropic. This can add up to a minute.</span>
+        </div>
         <div id="progress" hidden>
           <progress id="bar" max="100" aria-labelledby="progress-text"></progress>
           <span id="progress-text"></span>
@@ -114,6 +118,38 @@
           </table>
         </div>
         <nav id="findings-pages" class="pages" aria-label="Pages of findings"></nav>
+      </section>
+
+      <section id="ai" class="card" aria-labelledby="ai-title" hidden>
+        <h2 id="ai-title">AI suggestions, not part of the score. Please check them.</h2>
+        <p id="ai-about" class="hint"></p>
+        <p id="ai-unavailable" class="message" hidden></p>
+        <div id="ai-findings" hidden>
+          <h3>About the unknown findings</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="AI suggestions table">
+            <table class="stack">
+              <caption class="visually-hidden">AI suggestions about unknown findings</caption>
+              <thead><tr>
+                <th scope="col">Finding</th><th scope="col">Resource</th><th scope="col">AI view</th>
+                <th scope="col">Reason</th><th scope="col">Check</th>
+              </tr></thead>
+              <tbody id="ai-suggestions"></tbody>
+            </table>
+          </div>
+        </div>
+        <div id="ai-extra" hidden>
+          <h3>Other possible risks</h3>
+          <div class="table-wrap" tabindex="0" role="region" aria-label="Other possible risks table">
+            <table class="stack">
+              <caption class="visually-hidden">Possible risks the rules do not cover</caption>
+              <thead><tr>
+                <th scope="col">Risk</th><th scope="col">Resource</th>
+                <th scope="col">Reason</th><th scope="col">Check</th>
+              </tr></thead>
+              <tbody id="ai-risks"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
     </div>
 

@@ -25,7 +25,8 @@ Ten slides, separated by lines. Speaker notes are under each slide.
   - **Web:** plain HTTP on load balancers and CloudFront, old instance metadata
 - Every finding shows the file, the line and the fix
 - Also checks settings passed into four popular Terraform Registry modules
-- Only reads files: no cloud account, no credentials, no deployment
+- Only reads files: no AWS account, no AWS credentials, no deployment
+- Optional AI review of unknown results: off by default, never part of the score
 
 > **Speaker notes:** You drop in your files and get a score and a to-do list. The app never connects to a cloud account. No cloud resources were created for this project, so there is nothing to decommission.
 
@@ -42,8 +43,9 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - Two formats, and four Registry modules, become one model, so each rule is written once
 - Each scan runs in its own process, with time and memory limits
 - The dashboard uses only the public API
+- Optional: after the result is saved, redacted settings go to Claude for advice
 
-> **Speaker notes:** Terraform and CloudFormation look different, but we turn both into the same shape first. If one file is very hard to read, only its own process stops. The server keeps working.
+> **Speaker notes:** Terraform and CloudFormation look different, but we turn both into the same shape first. If one file is very hard to read, only its own process stops. The server keeps working. The AI review comes last and is stored apart from the findings, so it cannot change them.
 
 ---
 
@@ -84,8 +86,9 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - Secret values are always shown as `[redacted]`
 - Uploaded text is shown as plain text, and inline scripts are blocked
 - Other websites cannot send requests to it
+- AI review: secrets, secret-like settings and free text are removed first. The files are never sent
 
-> **Speaker notes:** A security tool must not become a security problem. We treat every upload as hostile. When we find a password, we say where it is, but never what it is.
+> **Speaker notes:** A security tool must not become a security problem. We treat every upload as hostile. When we find a password, we say where it is, but never what it is. The AI review is used only if the server allows it and the user ticks a box. Resource names and account IDs are sent, so it should not be used where those are confidential.
 
 ---
 
@@ -95,7 +98,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - A second Claude Code session gave advice, did extra testing and helped draft prompts
 - Small milestones: build, test, show real output, wait for approval
 - Every prompt is saved word for word in `prompts.md`
-- Reported time: rules working at 0h 56m, dashboard at 1h 36m, documents at 1h 51m, Registry modules at 2h 49m, all 30 rules at 3h 49m
+- Reported time: rules working at 0h 56m, dashboard at 1h 36m, documents at 1h 51m, Registry modules at 2h 49m, all 30 rules at 3h 49m, optional AI review at 4h 57m
 
 > **Speaker notes:** I decided what to build and approved each step. Claude Code wrote the code. Reviews between steps found real bugs, such as a corrected file not replacing the old one. For each bug, I asked for a test or a check, not just a fix.
 
@@ -103,7 +106,8 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 
 ## 8. Testing
 
-- **1,045 tests** pass on Python 3.11 and 3.14, 30 of them in a real browser
+- **1,164 tests** pass on Python 3.11 and 3.14, 36 of them in a real browser
+- The AI review is tested with a fake AI service, **not yet with the real one**
 - **13,473** changed files with a planted secret: no leaks
 - **20,609** corrupted zip files: no crashes
 - We broke the code on purpose to check that the tests notice. In the dashboard, this found one weak test, now fixed
@@ -119,6 +123,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - Not reported: IAM `NotAction`, an EC2 instance with no disk settings, and Redshift Serverless
 - Most policy conditions are "unknown", even if they are safe
 - Account-wide EBS default encryption is not considered, so some findings may be false alarms
+- AI answers can be wrong and can differ between runs. A full-size review costs about $0.26 (an estimate, not measured)
 - No login: for local use only. `/docs` needs internet
 - Tested only on Linux and in Chromium
 
@@ -128,10 +133,11 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 
 ## 10. Next steps
 
+- Try the AI review with the real service, and measure its quality and cost
 - Read local Terraform modules, `.tfvars` and `.tf.json`
 - Support more Registry modules, and use the `version` setting to settle defaults that changed
 - Add rules for `NotAction`, and judge more policy conditions
 - Add login, so a team can share one server
 - Run it automatically on every code change
 
-> **Speaker notes:** The first step is reading more files, because that removes most of the unknowns. After that, login and automatic checks would make it useful for a whole team. None of this is built yet.
+> **Speaker notes:** The AI review needs a real trial first. For the audit itself, the next step is reading more files, because that removes most of the unknowns. After that, login and automatic checks would make it useful for a whole team. None of this is built yet.

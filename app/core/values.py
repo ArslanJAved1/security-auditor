@@ -39,6 +39,9 @@ class Unknown:
     # A choice between plain references and nothing, where one is "". That is
     # no secret, but it is not a plain reference either.
     or_empty: bool = False
+    # Everything the value could be is written in the files: "var.x ? true : false",
+    # but not "var.x". Used only by the AI review, never by a rule.
+    in_files: bool = False
 
 
 @dataclass(frozen=True)
@@ -125,12 +128,14 @@ def unresolved(
     symbol: str | None = None,
     candidates: tuple[str, ...] = (),
     origins: tuple[str, ...] = (),
+    in_files: bool = False,
 ) -> Value:
     unknown = Unknown(
         UnknownKind.UNRESOLVED,
         reason,
         symbol=symbol,
         candidates=tuple(dict.fromkeys(candidates))[:MAX_CANDIDATES],
+        in_files=in_files,
     )
     return Value(unknown, at, origins=origins)
 
@@ -157,7 +162,8 @@ def choice(reason: str, branches: list, at: Location) -> Value:
         if all(is_reference_or_empty(b) for b in branches):
             return reference_or_empty(at)
     return unresolved(
-        reason, at, candidates=literals_in(*branches), origins=origins_in(*branches)
+        reason, at, candidates=literals_in(*branches), origins=origins_in(*branches),
+        in_files=all_in_files(*branches),
     )
 
 
@@ -187,6 +193,13 @@ def literals_in(*trees: Tree) -> tuple[str, ...]:
 def origins_in(*trees: Tree) -> tuple[str, ...]:
     return tuple(
         dict.fromkeys(o for tree in trees for v in leaves(tree) for o in v.origins)
+    )
+
+
+def all_in_files(*trees: Tree) -> bool:
+    """Can every value be read from the files, without knowing which one is used?"""
+    return all(
+        not v.unknown or v.unknown.in_files for tree in trees for v in leaves(tree)
     )
 
 
@@ -264,6 +277,7 @@ def join_text(parts: list[str | Tree], at: Location, budget: Budget) -> Value:
         UnknownKind.UNRESOLVED,
         f"text that includes {first.unknown.reason}",
         template=tuple(pieces),
+        in_files=all_in_files([p for p in pieces if isinstance(p, Value)]),
     )
     return Value(unknown, at, unique)
 

@@ -12,6 +12,7 @@ import sys
 from dataclasses import asdict
 
 from app.core.engine import audit
+from app.core.logs import log_safely
 
 
 class _Collect(logging.Handler):
@@ -33,6 +34,17 @@ def _limit_memory(size: int) -> None:
     resource.setrlimit(resource.RLIMIT_AS, (size, size))
 
 
+def _prepare_for_ai(result) -> dict | None:
+    """None when it fails: then nothing is sent, and the scan is still saved."""
+    from app.ai.redact import prepare
+
+    try:
+        return prepare(result)
+    except Exception as exc:
+        log_safely(logging.getLogger("app.ai"), "Preparing the AI review failed", exc)
+        return None
+
+
 def main() -> None:
     job = pickle.load(sys.stdin.buffer)  # written by the server, not the user
     _limit_memory(job["memory"])
@@ -50,6 +62,8 @@ def main() -> None:
             "file_errors": [asdict(i) for i in result.parsed.errors],
             "findings": [asdict(f) for f in result.findings],
         }
+        if job.get("for_ai"):
+            output["ai"] = _prepare_for_ai(result)
     except MemoryError:
         output = {"failure": "memory"}
     except Exception as exc:

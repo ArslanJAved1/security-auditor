@@ -36,8 +36,10 @@ def _too_many(settings: Settings) -> ApiError:
     return ApiError(413, "too_many_files", f"Uploads are limited to {settings.max_files} files.")
 
 
-async def receive(request: Request, settings: Settings) -> tuple[str, list[tuple[str, bytes]]]:
-    """Read the form: an optional name, and (file name, content) pairs."""
+async def receive(
+    request: Request, settings: Settings
+) -> tuple[str, list[tuple[str, bytes]], bool]:
+    """Read the form: an optional name, (file name, content) pairs, and AI review or not."""
     if not request.headers.get("content-type", "").lower().startswith("multipart/form-data"):
         raise ApiError(
             415, "unsupported_media_type", "Send files as multipart/form-data, in a field named files."
@@ -75,6 +77,9 @@ async def receive(request: Request, settings: Settings) -> tuple[str, list[tuple
         if len(name) > MAX_SCAN_NAME or any(ord(c) < 32 for c in name):
             message = f"The scan name must be one line of at most {MAX_SCAN_NAME} characters."
             raise ApiError(422, "invalid_name", message)
+        asked = form.get("ai_review") or "false"
+        if asked not in ("true", "false"):
+            raise ApiError(422, "invalid_ai_review", "ai_review must be true or false.")
         items = [
             (item.filename or "", await item.read())
             for item in form.getlist("files") if isinstance(item, UploadFile)
@@ -83,7 +88,7 @@ async def receive(request: Request, settings: Settings) -> tuple[str, list[tuple
         await form.close()
     if sum(len(content) for _, content in items) > settings.max_upload_bytes:
         raise _too_large(settings)
-    return name, items
+    return name, items, asked == "true"
 
 
 def unpack(name: str, items: list[tuple[str, bytes]], settings: Settings) -> Upload:

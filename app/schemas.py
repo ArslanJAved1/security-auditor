@@ -96,6 +96,46 @@ class FindingList(BaseModel):
     items: list[FindingOut]
 
 
+class AIAvailability(BaseModel):
+    available: bool
+
+
+class AILeftOut(BaseModel):
+    findings: int = Field(description="Unknown findings over the limit for one request")
+    resources: int = Field(description="Resources that did not fit in the request")
+    unsafe_resources: int = Field(description="Resources whose name could not be safely sent")
+
+
+class AISuggestion(BaseModel):
+    finding_id: int
+    rule_id: str
+    title: str
+    resource: str
+    file: str
+    line: int | None
+    verdict: Literal["likely risky", "likely safe", "cannot tell"]
+    reason: str
+    check: str = Field(description="What a person should check")
+
+
+class AIRisk(BaseModel):
+    resource: str
+    title: str
+    reason: str
+    check: str
+
+
+class AIReviewOut(_FromRow):
+    """AI suggestions. They are not part of the findings or the score, and can be wrong."""
+
+    status: Literal["done", "unavailable"]
+    reason: str | None = Field(description="Why the review is unavailable")
+    model: str | None = Field(description="The model that answered")
+    left_out: AILeftOut
+    suggestions: list[AISuggestion] = Field(description="One for each unknown finding sent")
+    risks: list[AIRisk] = Field(description="Up to 5 possible risks the rules do not cover")
+
+
 class RuleOut(_FromRow):
     id: str
     title: str

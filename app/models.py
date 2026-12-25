@@ -59,3 +59,19 @@ class Finding(Base):
     remediation: Mapped[str] = mapped_column(Text)
 
     scan: Mapped[Scan] = relationship(back_populates="findings")
+
+
+class AIReview(Base):
+    """Advice on a scan. A table of its own, so older databases only gain a table."""
+
+    __tablename__ = "ai_reviews"
+
+    scan_id: Mapped[str] = mapped_column(
+        ForeignKey("scans.id", ondelete="CASCADE"), primary_key=True
+    )
+    status: Mapped[str] = mapped_column(String(16))  # "done" or "unavailable"
+    reason: Mapped[str | None] = mapped_column(Text)  # why it is unavailable
+    model: Mapped[str | None] = mapped_column(String(100))
+    left_out: Mapped[dict] = mapped_column(JSON, default=dict)
+    suggestions: Mapped[list] = mapped_column(JSON, default=list)
+    risks: Mapped[list] = mapped_column(JSON, default=list)

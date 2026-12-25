@@ -16,7 +16,7 @@ from lark.exceptions import LarkError, UnexpectedInput
 from app.core.modules import supported
 from app.core.resources import Issue, RawResource
 from app.core.values import (
-    Block, Budget, EvaluationLimit, Location, Tree, Value, clean, decode_json,
+    Block, Budget, EvaluationLimit, Location, Tree, Value, all_in_files, clean, decode_json,
     choice, is_reference_or_empty, join_text, leaves, literals_in, origins_in, rebase,
     reference, reference_or_empty, unresolved,
 )
@@ -38,6 +38,12 @@ NON_RESOURCE_ROOTS = {
 }
 # These return one of their arguments unchanged.
 PASS_THROUGH = {"one", "try", "coalesce", "element"}
+# These answer from somewhere other than the uploaded text.
+READS_OUTSIDE = {
+    "file", "filebase64", "templatefile", "fileexists", "fileset", "filemd5", "filesha1",
+    "filesha256", "filesha512", "filebase64sha256", "filebase64sha512", "timestamp",
+    "plantimestamp", "uuid", "bcrypt", "abspath", "pathexpand",
+}
 ADMIN_POLICY = "AdministratorAccess"
 ESCAPES = {"n": "\n", "r": "\r", "t": "\t", '"': '"', "\\": "\\"}
 
@@ -392,6 +398,10 @@ class Module:
         return unresolved(
             f"the function {name}()", at,
             candidates=literals_in(*args), origins=origins_in(*args),
+            in_files=(
+                bool(args) and name not in READS_OUTSIDE and "::" not in name
+                and all_in_files(*args)
+            ),
         )
 
     # --- references -------------------------------------------------------

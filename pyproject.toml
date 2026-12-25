@@ -14,3 +14,7 @@ dependencies = { file = ["requirements.txt"] }
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]
+markers = [
+    "ai: a browser test with the AI review on, against a fake API",
+    "dotenv: gives the AI review settings in a .env file, not in the environment",
+]

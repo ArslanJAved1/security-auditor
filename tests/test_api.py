@@ -125,6 +125,7 @@ def test_openapi_describes_everything(client):
         ("POST", "/api/v1/scans"), ("GET", "/api/v1/scans"),
         ("GET", "/api/v1/scans/{scan_id}"), ("DELETE", "/api/v1/scans/{scan_id}"),
         ("GET", "/api/v1/scans/{scan_id}/findings"),
+        ("GET", "/api/v1/scans/{scan_id}/ai-review"), ("GET", "/api/v1/ai-review"),
         ("GET", "/api/v1/rules"), ("GET", "/api/v1/stats"), ("GET", "/health"),
     }
     create = paths["/api/v1/scans"]["post"]
