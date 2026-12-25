@@ -88,7 +88,8 @@ class Resource:
                     to, absent if it does not)
     classic_balancer  protocols (one per listener)
     cloudfront      behaviors (the viewer protocol policy of each, default first)
-    ebs_volume      encrypted (one Value per volume); for an instance, template
+    ebs_volume      encrypted (one Value per volume, and one for a root disk
+                    without settings); for an instance, template
                     or launch configuration also metadata: tokens, endpoint
     companion       none: merged into the parent it configures
     other           none: still searched for secrets through ``attributes``

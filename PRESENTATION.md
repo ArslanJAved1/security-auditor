@@ -106,7 +106,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 
 ## 8. Testing
 
-- **1,164 tests** pass on Python 3.11 and 3.14, 36 of them in a real browser
+- **1,256 tests** pass on Python 3.11 and 3.14, 36 of them in a real browser
 - These tests use a fake AI service. The AI review was also tried with the real one on a small number of files, and it worked
 - **13,473** changed files with a planted secret: no leaks
 - **20,609** corrupted zip files: no crashes
@@ -120,7 +120,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 
 - Not read: `.tfvars` and `.tf.json` files, and all Terraform modules except four from the Registry
 - For those four, only the settings passed in are checked, not the module's own code
-- Not reported: IAM `NotAction`, an EC2 instance with no disk settings, and Redshift Serverless
+- Not reported: Redshift Serverless, and IAM statements that use both `NotAction` and `NotResource`
 - Most policy conditions are "unknown", even if they are safe
 - Account-wide EBS default encryption is not considered, so some findings may be false alarms
 - AI answers can be wrong. Its extra risks can differ between runs, and it often says "cannot tell" when a value is not in the files
@@ -137,7 +137,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - Try the AI review on many more files, and measure its quality and cost
 - Read local Terraform modules, `.tfvars` and `.tf.json`
 - Support more Registry modules, and use the `version` setting to settle defaults that changed
-- Add rules for `NotAction`, and judge more policy conditions
+- Judge more policy conditions
 - Add login, so a team can share one server
 - Run it automatically on every code change
 

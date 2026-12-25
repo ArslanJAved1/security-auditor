@@ -9,7 +9,7 @@ whose default depends on the version is unknown.
 from dataclasses import replace
 
 from app.core.normalize import (
-    ACCESS_BLOCK, boolean, grantees, number, pick, scalar,
+    ACCESS_BLOCK, boolean, grantees, missing_root, number, pick, root_fields, scalar,
 )
 from app.core.policies import flatten, parse_policy
 from app.core.resources import NetworkRule, RawResource, Resource
@@ -90,6 +90,10 @@ def convert(call: RawResource, budget: Budget) -> list[Resource]:
         return [resource("security_group", {"rules": _group_rules(call, budget)})]
     found = [resource("ebs_volume", {
         "encrypted": [_encrypted(d) for d in _disks(a)], "metadata": _metadata(a, at),
+        **root_fields(
+            missing_root(a.get("ebs_block_device"), at, a.get("root_block_device")),
+            a.get("launch_template", Value(None, at)), at,
+        ),
     })]
     key = "security_group_ingress_rules"
     if key in a and _switch(a, "create_security_group", at).data is not False:

@@ -2,7 +2,7 @@
 
 Every user prompt, verbatim, in order. Session start: 2026-12-24T23:54:39Z
 
-## Prompt 1 (2026-12-25)
+## Prompt 1 (2026-12-25, finished at 0h 6m)
 
 ```text
 Lead Architect mode: ON. We are building a Python-based, API-first Enterprise Security Guardrail Auditor using a free database and a dashboard.
@@ -12,7 +12,7 @@ Rules:
 ● Time-Check: Start a timer. Goal is an MVP in 4-6 hours (Max window: 16h). Report 'Elapsed Time' at the end of every response. Acknowledge and let's start.
 ```
 
-## Prompt 2 (2026-12-25)
+## Prompt 2 (2026-12-25, finished at 0h 13m)
 
 ```text
 Build the MVP to this spec. Log every prompt verbatim in prompts.md, including the first one. Use real clock time for Elapsed Time.
@@ -73,13 +73,13 @@ WORKFLOW
 First show me the architecture, folder structure and milestones, then stop for my approval. After that, build one milestone at a time, running the tests at the end of each. Do not claim something works unless you ran it.
 ```
 
-## Prompt 3 (2026-12-25)
+## Prompt 3 (2026-12-25, finished at 0h 15m)
 
 ```text
 yes
 ```
 
-## Prompt 4 (2026-12-25)
+## Prompt 4 (2026-12-25, finished at 0h 37m)
 
 ```text
 Approved. Start Milestone 2. Include these requirements and test each one:
@@ -95,7 +95,7 @@ Approved. Start Milestone 2. Include these requirements and test each one:
 Run the full test suite and show me the real output, then stop for my approval.
 ```
 
-## Prompt 5 (2026-12-25)
+## Prompt 5 (2026-12-25, finished at 0h 56m)
 
 ```text
 Approved. First fix these three parser gaps, with a failing test for each:
@@ -121,7 +121,7 @@ Then start Milestone 3: the 10 rules and the risk score. Include these requireme
 Run the full test suite and show me the real output, then stop for my approval.
 ```
 
-## Prompt 6 (2026-12-25)
+## Prompt 6 (2026-12-25, finished at 1h 9m)
 
 ```text
 Milestone 3 and all five choices are approved. Do not start Milestone 4 yet. First fix these issues, with a failing test for each:
@@ -140,7 +140,7 @@ Milestone 3 and all five choices are approved. Do not start Milestone 4 yet. Fir
 Run the full test suite and show me the real output, then stop for my approval.
 ```
 
-## Prompt 7 (2026-12-25)
+## Prompt 7 (2026-12-25, finished at 1h 23m)
 
 ```text
 The fixes and trade-offs are approved. First correct one message: "Whether sSH (port 22) is open to the internet" should say "SSH". Check the other rule messages for the same mistake.
@@ -159,7 +159,7 @@ Then start Milestone 4: the scan API and upload safety. Include these requiremen
 Run the full test suite, try the real server with uploads, show me the real output, then stop for my approval.
 ```
 
-## Prompt 8 (2026-12-25)
+## Prompt 8 (2026-12-25, finished at 1h 36m)
 
 ```text
 Milestone 4 and all five choices are approved. Start Milestone 5: the dashboard. Include these requirements and test each one:
@@ -177,7 +177,7 @@ Handle the empty state, work on a phone-sized screen, support the keyboard, and 
 Test it in a real browser, including a file and a label that contain HTML. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 9 (2026-12-25)
+## Prompt 9 (2026-12-25, finished at 1h 42m)
 
 ```text
 Milestone 5 and all four choices are approved. Do not start Milestone 6 yet. First fix this bug, with a failing browser test:
@@ -187,7 +187,7 @@ After a failed upload, the chosen files stay in the list. Choosing a corrected f
 Run the full test suite and show me the real output, then stop for my approval.
 ```
 
-## Prompt 10 (2026-12-25)
+## Prompt 10 (2026-12-25, finished at 1h 51m)
 
 ```text
 Approved. Start Milestone 6: the README, the presentation and a final check.
@@ -203,7 +203,7 @@ Approved. Start Milestone 6: the README, the presentation and a final check.
 Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 11 (2026-12-25)
+## Prompt 11 (2026-12-25, finished at 2h 9m)
 
 ```text
 Milestone 6 is approved. Do not stage, commit or push anything, now or later. I will do that myself.
@@ -213,7 +213,7 @@ Add one missing test: when a resource has both a definite failure and an unknown
 Swap the order in merge() in app/rules/base.py temporarily to prove the new test fails, then restore it. Update the test totals in README.md and PRESENTATION.md. Run the full test suite and show me the real output.
 ```
 
-## Prompt 12 (2026-12-25)
+## Prompt 12 (2026-12-25, finished at 2h 49m)
 
 ```text
 Add support for settings passed directly into four popular Terraform Registry modules: terraform-aws-modules/s3-bucket/aws, rds/aws, security-group/aws and ec2-instance/aws. Convert them to the existing shared resource model so the current 10 rules apply unchanged. Do not download anything. Also accept the registry.terraform.io/ prefix.
@@ -229,7 +229,7 @@ Add support for settings passed directly into four popular Terraform Registry mo
 Write failing tests first: a passing, a failing and an unknown case for each module. Results for files without modules must not change. Update README.md and PRESENTATION.md, including limitations, next steps, milestone times and test totals. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 13 (2026-12-25)
+## Prompt 13 (2026-12-25, finished at 3h 16m)
 
 ```text
 The module support is approved, including all five choices.
@@ -263,7 +263,7 @@ For each group of five, write failing tests first: fail, pass and unknown, in Te
 Leave the insecure samples' content, the screenshot and the "10 rules" wording for part 2, but keep every test passing. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 14 (2026-12-25)
+## Prompt 14 (2026-12-25, finished at 3h 48m)
 
 ```text
 Part 1 is approved, including all six choices. This is part 2, with the last 10 rules. Work the same way: groups of five, failing tests first, both formats.
@@ -295,7 +295,7 @@ Results of GR-01 to GR-20 must not change. The secure samples must still score 0
 Update every mention of "10 rules" in the dashboard, README.md and PRESENTATION.md, plus the rule table, scoring example, demo numbers, limitations, milestone times and test totals. Remove the limitation about IAM service wildcards. Check that 30 rules display well in the dashboard on desktop and phone, and retake docs/dashboard.png. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 15 (2026-12-25)
+## Prompt 15 (2026-12-25, finished at 3h 58m)
 
 ```text
 Part 2 is approved, including all six choices. Two small changes:
@@ -304,7 +304,7 @@ Part 2 is approved, including all six choices. Two small changes:
 2. Retake docs/dashboard.png.
 ```
 
-## Prompt 16 (2026-12-25)
+## Prompt 16 (2026-12-25, finished at 5h 0m)
 
 ```text
 Add an optional AI review that helps with unknown results and points out possible risks the 30 rules do not cover. It only advises. It must never change a finding, a status, the score, the risk band or the "Incomplete" note.
@@ -324,7 +324,7 @@ Update README.md and PRESENTATION.md: setup, exactly what is sent, cost, limitat
 Say clearly that AI answers can be wrong and can differ between runs. Do not claim it was tested with the real service unless it was. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 17 (2026-12-25)
+## Prompt 17 (2026-12-25, finished at 5h 14m)
 
 ```text
 Make "python main.py" load settings from a .env file in the project folder, so I don't need to type them before the command.
@@ -339,7 +339,7 @@ Make "python main.py" load settings from a .env file in the project folder, so I
 Write failing tests first, using temporary .env files with fake values. Update the README setup and the AI review section. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 18 (2026-12-25)
+## Prompt 18 (2026-12-25, finished at 5h 32m)
 
 ```text
 GitHub blocked my push because two fake AWS keys in tests/test_secrets.py, near lines 111 and 155, look real. Build each one from joined strings, so the complete key never appears in the file but the tested value stays exactly the same. Do the same for the fake "ghp_" tokens in tests/test_ai_review.py, near lines 275 and 278. Never write a complete fake key in prompts.md or any other file. Do not change the app or weaken any test.
@@ -347,7 +347,7 @@ GitHub blocked my push because two fake AWS keys in tests/test_secrets.py, near 
 Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 19 (2026-12-25)
+## Prompt 19 (2026-12-25, finished at 5h 45m)
 
 ```text
 Clean up README.md and fix the numbering in prompts.md. Change only README.md, PRESENTATION.md and prompts.md, not the app or tests.
@@ -371,4 +371,25 @@ Remove: repeated statements, the list of settings read from each Terraform modul
 B. Correct one fact in README.md and PRESENTATION.md: the AI review has now been tried with the real service on a small number of files, and it works. Its extra risks can differ between runs, and it often answers "cannot tell" when a value is not in the files. The automated tests still use a fake service.
 
 C. In prompts.md, the last heading jumps from "Prompt 17" to "Prompt 20". Renumber it to "Prompt 18" and continue from 19 with no gaps. Do not change the text or date of any prompt. Four short chat messages are not in the log, so change its first line to: "Every development prompt, verbatim, in order. Short chat messages, such as status questions, are left out." Make the same correction wherever README.md or PRESENTATION.md says that every prompt is logged.
+```
+
+## Prompt 20 (2026-12-25, finished at 5h 57m)
+
+```text
+Fix two cases where the app says nothing about a possible risk. Both must become "unknown", not "fail", because the files do not prove a problem.
+
+1. GR-09: an EC2 instance, launch template, launch configuration or the ec2-instance module with no root disk settings. Whether that disk is encrypted depends on the machine image and the account's default. Cover Terraform and CloudFormation. If an instance uses a launch template in the same files, do not report the same disk twice.
+2. GR-05: an IAM Allow statement that uses NotAction on Resource "*", or Action "*" with NotResource. Say in the message why it may give very wide access. Do not report Deny statements.
+
+Write failing tests first, with fail, pass and unknown cases for each. No other result may change: compare all samples and test files before and after, and show me every difference.
+
+In README.md and PRESENTATION.md, remove these two limitations but keep Redshift Serverless. Update the milestone table, test totals, sample numbers and screenshot if they changed. Do not change the first line of prompts.md. Run the full test suite, show me the real output, then stop for my approval.
+```
+
+## Prompt 21 (2026-12-25, finished at 6h 1m)
+
+```text
+Change only prompts.md.
+
+In prompts.md, add the elapsed time to each prompt heading, like this: “## Prompt 4 (2026-12-25, finished at 0h 37m)“. Use the Elapsed Time you reported at the end of your final reply to that prompt. Take it from the real session record. If you cannot find it, leave that heading as it is and tell me. Never estimate or invent a time. Do the same for every new prompt from now on.
 ```

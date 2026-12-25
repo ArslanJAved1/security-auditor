@@ -155,7 +155,7 @@ AI review, only if asked: redacted settings ──> Anthropic ──> checked an
 .venv/bin/python -m pytest
 ```
 
-There are 1,164 tests, 36 of them in a real browser. Without the first two commands, the browser tests are skipped. The tests use a fake AI service, so they need no key.
+There are 1,256 tests, 36 of them in a real browser. Without the first two commands, the browser tests are skipped. The tests use a fake AI service, so they need no key.
 
 ## Limitations
 
@@ -163,7 +163,7 @@ There are 1,164 tests, 36 of them in a real browser. Without the first two comma
 - **There is no login, so use it only on your own computer.** Do not put it on a network.
 - Not read: `.tfvars` files, `.tf.json` files, and all Terraform modules except the four above.
 - For those four modules, only the main settings passed in are checked, not the module's own code or `version`. A newer version may behave differently.
-- Not reported: IAM `NotAction`, Redshift Serverless, an EC2 instance with no disk settings (its disk may be unencrypted), and a Lambda permission for an AWS service with no source ARN or account.
+- Not reported: Redshift Serverless, an IAM statement that uses both `NotAction` and `NotResource`, and a Lambda permission for an AWS service with no source ARN or account.
 - Most policy conditions are "unknown", even if they are safe.
 - Possible false alarms: a load balancer that redirects to HTTPS in a separate listener rule, and an EBS volume that your account encrypts by default.
 - A file can contain text meant to mislead the AI. It cannot change a finding or the score, but it could affect the advice.
@@ -196,3 +196,4 @@ Each milestone ended with a full test run and my approval. Times are what Claude
 | Classic load balancers added to GR-29 | 3h 58m | 1,045 |
 | 10. Optional AI review | 4h 57m | 1,145 |
 | Settings from a `.env` file | 5h 12m | 1,164 |
+| Root disks and `NotAction` reported as unknown | 5h 55m | 1,256 |

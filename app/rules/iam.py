@@ -14,6 +14,38 @@ from app.rules.base import (
 UNCLEAR = "The policy could not be fully determined."
 
 
+def _all_but(statement: Statement) -> Outcome | None:
+    """Allowing everything except a list may give nearly full access."""
+    every_action, actions = any_star(statement.actions)
+    every_resource, resources = any_star(statement.resources)
+    if statement.not_actions and every_resource is not False:
+        listed, deciding = statement.not_actions, resources
+        why = "NotAction allows every action that it does not list"
+        allowed = 'every action that NotAction does not list, on Resource "*"'
+    elif statement.not_resources and every_action is not False:
+        listed, deciding = statement.not_resources, actions
+        why = "NotResource allows every resource that it does not list"
+        allowed = 'Action "*" on every resource that NotResource does not list'
+    else:
+        return None
+    if any_star(listed)[0]:
+        return None  # it lists everything, so nothing is allowed
+    unknown = [v for v in (statement.effect, *deciding, *listed) if v.is_unresolved]
+    if unknown:
+        reasons = ", ".join(dict.fromkeys(describe(v) for v in unknown))
+        evidence = f"What the statement allows depends on {reasons}."
+    else:
+        limited = " A condition limits when it applies." if statement.has_condition else ""
+        evidence = (
+            f"A statement allows {allowed}.{limited}"
+            f"{defaults_note(statement.effect, *deciding, *listed)}"
+        )
+    return Outcome(
+        Status.UNKNOWN, statement.at,
+        f"The policy may give very wide access, because {why}.", evidence,
+    )
+
+
 def _policy(policy: PolicyDocument) -> Iterable[Outcome]:
     for unknown in policy.unknowns:
         evidence = f"The policy depends on {describe(unknown)}."
@@ -24,6 +56,8 @@ def _policy(policy: PolicyDocument) -> Iterable[Outcome]:
         action, actions = any_star(statement.actions)
         resource, resources = any_star(statement.resources)
         if action is False or resource is False:
+            if outcome := _all_but(statement):
+                yield outcome
             continue
         deciding = [statement.effect, *actions, *resources]
         unknown = [v for v in deciding if v.unknown]

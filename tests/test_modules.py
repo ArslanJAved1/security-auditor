@@ -49,6 +49,7 @@ def ec2(body, *rules, extra=""):
 
 
 V = 'variable "v" {}\n'
+ROOT_DISK = "root_block_device = [{ encrypted = true }]\n"  # without it, GR-09 is unknown
 
 
 def default(value):
@@ -265,7 +266,8 @@ MAP_RULES = [
 @pytest.mark.parametrize(("rule", "expected"), MAP_RULES)
 def test_map_form_in_both_modules(rule, expected):
     assert sg(f"ingress_rules = {{ a = {{ {rule} }} }}", extra=V) == expected
-    assert ec2(f"security_group_ingress_rules = {{ a = {{ {rule} }} }}", extra=V) == expected
+    body = f"security_group_ingress_rules = {{ a = {{ {rule} }} }}\n{ROOT_DISK}"
+    assert ec2(body, extra=V) == expected
 
 
 def test_a_rule_made_beside_the_module_joins_its_group():
@@ -292,6 +294,8 @@ resource "aws_security_group_rule" "x" {
     'ebs_volumes = {{ "/dev/sdf" = {{ {} }} }}',
 ])
 def test_ec2_disks(disk):
+    if "root_block_device" not in disk:  # a missing root disk is "unknown" by itself
+        disk = "root_block_device = [{{ encrypted = true }}]\n" + disk
     assert ec2(disk.format("encrypted = true")) == []
     assert ec2(disk.format("encrypted = false")) == [("GR-09", "fail")]
     assert ec2(disk.format("encrypted = var.v"), extra=V) == [("GR-09", "unknown")]
@@ -304,12 +308,12 @@ def test_ec2_one_open_disk_among_good_ones():
     assert ec2(body) == [("GR-09", "fail")]
 
 
-def test_ec2_without_disk_settings_is_not_reported():
-    assert ec2('instance_type = "t3.micro"') == []
+def test_ec2_without_disk_settings_is_unknown():
+    assert ec2('instance_type = "t3.micro"') == [("GR-09", "unknown")]
 
 
 def test_ec2_security_group_switch():
-    body = 'security_group_ingress_rules = { a = { from_port = 22, cidr_ipv4 = "0.0.0.0/0" } }\n'
+    body = 'security_group_ingress_rules = { a = { from_port = 22, cidr_ipv4 = "0.0.0.0/0" } }\n' + ROOT_DISK
     assert ec2(body + "create_security_group = true") == [("GR-02", "fail")]
     assert ec2(body + "create_security_group = false") == []
     assert ec2(body + "create_security_group = var.v", extra=V) == [("GR-02", "fail")]

@@ -334,6 +334,8 @@ def _cache_fields(raw: RawResource) -> dict:
 
 def _ebs_fields(raw: RawResource) -> dict:
     a, at = raw.attributes, raw.at
+    template: Tree = Value(None, at)
+    root = Value(None, at)  # absent: there is none, or it has settings
     match raw.type:
         case "aws_ebs_volume":
             disks, key = [a], "encrypted"
@@ -344,15 +346,73 @@ def _ebs_fields(raw: RawResource) -> dict:
                 *flatten(a.get("root_block_device")), *flatten(a.get("ebs_block_device"))
             ]
             key = "encrypted"
+            root = missing_root(a.get("ebs_block_device"), at, a.get("root_block_device"))
+            template = pick(a, "launch_template", at=at)
         case "aws_launch_template":
-            disks, key = _mapped(a.get("block_device_mappings"), "ebs"), "encrypted"
+            mappings = a.get("block_device_mappings")
+            disks, key = _mapped(mappings, "ebs"), "encrypted"
+            root = missing_root(mappings, at, name="device_name", holder="ebs")
         case "AWS::EC2::LaunchTemplate":
             data = pick(a, "LaunchTemplateData", at=at)
             mappings = data if isinstance(data, Value) else data.get("BlockDeviceMappings")
             disks, key = _mapped(mappings, "Ebs"), "Encrypted"
+            root = missing_root(mappings, at, name="DeviceName", holder="Ebs")
         case _:  # AWS::EC2::Instance, AWS::AutoScaling::LaunchConfiguration
-            disks, key = _mapped(a.get("BlockDeviceMappings"), "Ebs"), "Encrypted"
-    return {"encrypted": [_disk(disk, key) for disk in disks]}
+            mappings = a.get("BlockDeviceMappings")
+            disks, key = _mapped(mappings, "Ebs"), "Encrypted"
+            root = missing_root(mappings, at, name="DeviceName", holder="Ebs")
+            template = pick(a, "LaunchTemplate", at=at)
+    return {
+        "encrypted": [_disk(disk, key) for disk in disks],
+        **root_fields(root, template, at),
+    }
+
+
+# The usual names of the root disk. Which one it is depends on the image.
+ROOT_NAMES = {"/dev/xvda", "/dev/sda1", "/dev/sda"}
+
+
+def missing_root(
+    devices: Tree | None, at: Location, own: Tree | None = None,
+    name: str = "device_name", holder: str | None = None,
+) -> Value:
+    """Why the encryption of a root disk without settings is unknown.
+
+    Absent if the root disk has settings: in a block of its ``own``, or as one of
+    the ``devices``, whose disk settings may be inside a ``holder``.
+    """
+    if flatten(own):
+        return Value(None, at)
+    unnamed = False
+    for device in flatten(devices):
+        if isinstance(device, Value):
+            return Value(None, at)  # could be any disk, and is reported as unknown
+        if holder and not flatten(device.get(holder)):
+            continue
+        called = scalar(pick(device, name, at=at), at)
+        if called.data in ROOT_NAMES or (
+            called.unknown and called.unknown.reason.endswith(".root_device_name")
+        ):
+            return Value(None, at)
+        unnamed = unnamed or not called.is_known
+    if unnamed:
+        return unresolved("the name of a disk, which decides if it is the root disk", at)
+    return unresolved(
+        "the machine image and the default of the account, because the root disk has no "
+        "settings", at,
+    )
+
+
+def root_fields(root: Value, template: Tree, at: Location) -> dict:
+    """Kept until launch templates are linked, and only if there is a question."""
+    if root.is_absent:
+        return {}
+    named = [
+        scalar(pick(template, key, at=at), at)
+        for key in ("id", "name", "LaunchTemplateId", "LaunchTemplateName")
+    ]
+    used = next((v for v in named if not v.is_absent), Value(None, at))
+    return {"root": root, "template": used}
 
 
 # Where each type keeps its instance metadata options.
@@ -505,6 +565,34 @@ def _merge(parent: Resource, companion: Resource) -> None:
     parent.companions.append(companion.address)
 
 
+TEMPLATES = {"aws_launch_template": "name", "AWS::EC2::LaunchTemplate": "LaunchTemplateName"}
+
+
+def _uses(target: Value, user: Resource, template: Resource) -> bool:
+    if (user.format, user.scope) != (template.format, template.scope):
+        return False
+    if target.refs:
+        return template.address in target.refs
+    name = scalar(pick(template.attributes, TEMPLATES[template.type], at=template.at), template.at)
+    return target.is_known and name.is_known and target.data == name.data
+
+
+def _settle_root_disks(resources: list[Resource]) -> None:
+    """Adds each root disk without settings to the disks of its resource.
+
+    An instance that uses a launch template in the same files gets its root disk
+    from there, so the template alone answers for it.
+    """
+    templates = [r for r in resources if r.type in TEMPLATES]
+    for resource in resources:
+        root, target = (resource.fields.pop(key, None) for key in ("root", "template"))
+        if root is None or any(_uses(target, resource, t) for t in templates):
+            continue
+        if not target.is_absent:
+            root = unresolved("the launch template, which could not be found in the files", root.at)
+        resource.fields["encrypted"].append(root)
+
+
 def normalize(
     raws: list[RawResource], budget: Budget, from_modules: Sequence[Resource] = ()
 ) -> list[Resource]:
@@ -551,4 +639,6 @@ def normalize(
                     f"{companion.address}, whose bucket could not be determined",
                     parent.at,
                 )
-    return resources + list(from_modules)
+    everything = resources + list(from_modules)
+    _settle_root_disks(everything)
+    return everything

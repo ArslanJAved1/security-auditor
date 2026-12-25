@@ -291,6 +291,8 @@ def _depends_on(finding: Finding, resource: Resource | None) -> tuple[list[str],
         if value.unknown and value.unknown.reason in finding.evidence:
             reason = value.unknown.reason
             found[reason] = found.get(reason, True) and value.unknown.in_files
+    if "NotAction does not list" in finding.evidence or "NotResource does not list" in finding.evidence:
+        found["a policy statement"] = True  # all of it could be read
     if "condition that is not evaluated" in finding.evidence:
         conditions = [
             getattr(statement, "condition", None)
