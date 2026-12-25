@@ -1,0 +1,16 @@
+[project]
+name = "guardrail-auditor"
+version = "0.1.0"
+description = "Static security auditor for Terraform and CloudFormation files"
+readme = "README.md"
+requires-python = ">=3.11"
+dynamic = ["dependencies"]
+
+[tool.setuptools]
+packages = ["app"]
+
+[tool.setuptools.dynamic]
+dependencies = { file = ["requirements.txt"] }
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]

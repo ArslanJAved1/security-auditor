@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="color-scheme" content="light dark">
+  <title>Security Guardrail Auditor</title>
+  <link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/styles.css">
+  <script src="/static/vendor/chart.umd.min.js" defer></script>
+  <script src="/static/app.js" defer></script>
+</head>
+<body>
+  <a class="skip" href="#main">Skip to content</a>
+  <header class="top">
+    <h1>Security Guardrail Auditor</h1>
+    <p>Checks Terraform and CloudFormation files against 30 security rules. Files are never stored.</p>
+    <a href="/docs">API docs</a>
+  </header>
+
+  <main id="main" tabindex="-1">
+    <noscript><p class="message error">This dashboard needs JavaScript. The API works without it.</p></noscript>
+    <div id="page-error" class="message error" role="alert" hidden></div>
+
+    <section class="card" aria-labelledby="upload-title">
+      <h2 id="upload-title">New scan</h2>
+      <form id="upload">
+        <div id="drop" class="drop">
+          <label for="files"><strong>Drop files here</strong> or choose them</label>
+          <input id="files" type="file" multiple accept=".tf,.yaml,.yml,.json,.zip" aria-describedby="limits">
+          <p id="limits" class="hint">.tf, .yaml, .yml, .json or .zip. Up to 50 files and 5 MB.</p>
+        </div>
+        <ul id="chosen" class="chosen" aria-label="Chosen files"></ul>
+        <div class="row">
+          <div class="field grow">
+            <label for="label">Label (optional)</label>
+            <input id="label" type="text" maxlength="200" autocomplete="off">
+          </div>
+          <button id="start" type="submit" class="primary">Scan files</button>
+        </div>
+        <div id="progress" hidden>
+          <progress id="bar" max="100" aria-labelledby="progress-text"></progress>
+          <span id="progress-text"></span>
+        </div>
+        <div id="upload-error" class="message error" role="alert" hidden></div>
+      </form>
+      <p id="live" class="visually-hidden" role="status"></p>
+    </section>
+
+    <section id="empty" class="card empty" hidden>
+      <h2>No scans yet</h2>
+      <p>Choose some files above to get a risk score. The project's <code>samples</code> folder has files to try.</p>
+    </section>
+
+    <div id="result" hidden>
+      <section class="card" aria-labelledby="scan-name">
+        <h2 id="scan-name" tabindex="-1"></h2>
+        <p id="scan-meta" class="hint"></p>
+        <div class="summary">
+          <div class="score">
+            <svg id="gauge" viewBox="0 0 200 116" role="img">
+              <path class="track" pathLength="100" d="M 16 100 A 84 84 0 0 1 184 100"/>
+              <path id="gauge-fill" class="fill" pathLength="100" stroke-dasharray="0 100" d="M 16 100 A 84 84 0 0 1 184 100"/>
+              <g class="ticks" aria-hidden="true">
+                <path d="M 40.6 40.6 L 51.9 51.9 M 100 16 L 100 32 M 159.4 40.6 L 148.1 51.9"/>
+              </g>
+              <text id="gauge-score" x="100" y="92" text-anchor="middle"></text>
+              <text class="end" x="16" y="114" text-anchor="middle">0</text>
+              <text class="end" x="184" y="114" text-anchor="middle">100</text>
+            </svg>
+            <p id="band" class="band"></p>
+            <p id="points"></p>
+            <p id="note" class="message note" hidden></p>
+          </div>
+          <div class="grow">
+            <h3 id="breakdown-title">How the score was calculated</h3>
+            <table class="numbers" aria-labelledby="breakdown-title">
+              <thead><tr><th scope="col">Severity</th><th scope="col">Findings</th><th scope="col">Points each</th><th scope="col">Points</th></tr></thead>
+              <tbody id="breakdown"></tbody>
+              <tfoot id="breakdown-total"></tfoot>
+            </table>
+            <p id="explain" class="hint"></p>
+          </div>
+          <div class="grow">
+            <h3>Findings by severity</h3>
+            <div class="chart"><canvas id="severity-chart" role="img"></canvas></div>
+          </div>
+        </div>
+      </section>
+
+      <section id="issues" class="card" aria-labelledby="issues-title" hidden>
+        <h2 id="issues-title">What was not checked</h2>
+        <div id="issue-groups" class="groups"></div>
+      </section>
+
+      <section class="card" aria-labelledby="findings-title">
+        <h2 id="findings-title" tabindex="-1">Findings</h2>
+        <form id="filters" class="row">
+          <div class="field"><label for="f-severity">Severity</label><select id="f-severity"></select></div>
+          <div class="field"><label for="f-rule">Rule</label><select id="f-rule"></select></div>
+          <div class="field"><label for="f-status">Status</label><select id="f-status"></select></div>
+          <button type="reset">Clear filters</button>
+        </form>
+        <p id="findings-count" role="status"></p>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Findings table">
+          <table id="findings-table" class="stack">
+            <caption class="visually-hidden">Findings of this scan</caption>
+            <thead><tr>
+              <th scope="col">Severity</th><th scope="col">Status</th><th scope="col">Rule</th>
+              <th scope="col">File</th><th scope="col">Line</th><th scope="col">Resource</th>
+              <th scope="col">Evidence</th><th scope="col">Fix</th>
+            </tr></thead>
+            <tbody id="findings"></tbody>
+          </table>
+        </div>
+        <nav id="findings-pages" class="pages" aria-label="Pages of findings"></nav>
+      </section>
+    </div>
+
+    <div id="past" hidden>
+      <section class="card" aria-labelledby="trend-title">
+        <h2 id="trend-title">Score trend</h2>
+        <p class="hint">Latest 30 scans, higher is worse. <span aria-hidden="true">△</span> A triangle marks an “Unknown” result, which is not a clean one.</p>
+        <div class="chart"><canvas id="trend-chart" role="img"></canvas></div>
+      </section>
+
+      <section class="card" aria-labelledby="history-title">
+        <h2 id="history-title" tabindex="-1">Scan history</h2>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Scan history table">
+          <table class="stack">
+            <caption class="visually-hidden">Past scans, newest first</caption>
+            <thead><tr>
+              <th scope="col">Scan</th><th scope="col">Date</th><th scope="col">Score</th>
+              <th scope="col">Result</th><th scope="col">Note</th><th scope="col">Actions</th>
+            </tr></thead>
+            <tbody id="history"></tbody>
+          </table>
+        </div>
+        <nav id="history-pages" class="pages" aria-label="Pages of scans"></nav>
+      </section>
+    </div>
+  </main>
+
+  <dialog id="confirm" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <h2 id="confirm-title">Delete this scan?</h2>
+    <p id="confirm-text"></p>
+    <div id="confirm-error" class="message error" role="alert" hidden></div>
+    <div class="row end">
+      <button id="confirm-no" type="button">Keep it</button>
+      <button id="confirm-yes" type="button" class="danger">Delete scan</button>
+    </div>
+  </dialog>
+</body>
+</html>
