@@ -97,7 +97,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - All code was written by Claude Code from my prompts
 - A second Claude Code session gave advice, did extra testing and helped draft prompts
 - Small milestones: build, test, show real output, wait for approval
-- Every prompt is saved word for word in `prompts.md`
+- Every development prompt is saved word for word in `prompts.md`. Short chat messages are left out
 - Reported time: rules working at 0h 56m, dashboard at 1h 36m, documents at 1h 51m, Registry modules at 2h 49m, all 30 rules at 3h 49m, optional AI review at 4h 57m
 
 > **Speaker notes:** I decided what to build and approved each step. Claude Code wrote the code. Reviews between steps found real bugs, such as a corrected file not replacing the old one. For each bug, I asked for a test or a check, not just a fix.
@@ -107,7 +107,7 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 ## 8. Testing
 
 - **1,164 tests** pass on Python 3.11 and 3.14, 36 of them in a real browser
-- The AI review is tested with a fake AI service, **not yet with the real one**
+- These tests use a fake AI service. The AI review was also tried with the real one on a small number of files, and it worked
 - **13,473** changed files with a planted secret: no leaks
 - **20,609** corrupted zip files: no crashes
 - We broke the code on purpose to check that the tests notice. In the dashboard, this found one weak test, now fixed
@@ -123,7 +123,8 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 - Not reported: IAM `NotAction`, an EC2 instance with no disk settings, and Redshift Serverless
 - Most policy conditions are "unknown", even if they are safe
 - Account-wide EBS default encryption is not considered, so some findings may be false alarms
-- AI answers can be wrong and can differ between runs. A full-size review costs about $0.26 (an estimate, not measured)
+- AI answers can be wrong. Its extra risks can differ between runs, and it often says "cannot tell" when a value is not in the files
+- A full-size AI review costs about $0.26 (an estimate, not measured)
 - No login: for local use only. `/docs` needs internet
 - Tested only on Linux and in Chromium
 
@@ -133,11 +134,11 @@ Scan process: parsers ──> one shared model ──> 30 rules ──> score
 
 ## 10. Next steps
 
-- Try the AI review with the real service, and measure its quality and cost
+- Try the AI review on many more files, and measure its quality and cost
 - Read local Terraform modules, `.tfvars` and `.tf.json`
 - Support more Registry modules, and use the `version` setting to settle defaults that changed
 - Add rules for `NotAction`, and judge more policy conditions
 - Add login, so a team can share one server
 - Run it automatically on every code change
 
-> **Speaker notes:** The AI review needs a real trial first. For the audit itself, the next step is reading more files, because that removes most of the unknowns. After that, login and automatic checks would make it useful for a whole team. None of this is built yet.
+> **Speaker notes:** The AI review has only had a small trial, so it needs a larger one. For the audit itself, the next step is reading more files, because that removes most of the unknowns. After that, login and automatic checks would make it useful for a whole team. None of this is built yet.

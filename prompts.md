@@ -339,10 +339,36 @@ Make "python main.py" load settings from a .env file in the project folder, so I
 Write failing tests first, using temporary .env files with fake values. Update the README setup and the AI review section. Run the full test suite, show me the real output, then stop for my approval.
 ```
 
-## Prompt 20 (2026-12-25)
+## Prompt 18 (2026-12-25)
 
 ```text
 GitHub blocked my push because two fake AWS keys in tests/test_secrets.py, near lines 111 and 155, look real. Build each one from joined strings, so the complete key never appears in the file but the tested value stays exactly the same. Do the same for the fake "ghp_" tokens in tests/test_ai_review.py, near lines 275 and 278. Never write a complete fake key in prompts.md or any other file. Do not change the app or weaken any test.
 
 Run the full test suite, show me the real output, then stop for my approval.
+```
+
+## Prompt 19 (2026-12-25)
+
+```text
+Clean up README.md and fix the numbering in prompts.md. Change only README.md, PRESENTATION.md and prompts.md, not the app or tests.
+
+A. README.md is too long. Aim for about 170 lines in simple English, so a new reader can understand and run the project within a few minutes.
+
+Keep, but shorten:
+- Introduction and screenshot.
+- Setup and Run it: the commands, a short .env section, and only the port, database and AI review settings. Point to app/config.py for the rest.
+- The table of 30 rules, and one short paragraph about pass, fail and unknown.
+- Score: the points, the bands, and why unknown adds no points.
+- AI review: what it does, how to turn it on (keep the sign-in command and its link), what is and is not sent, that names, IP addresses and AWS account IDs may be sent, the 30-day data retention, and the estimated cost.
+- API: the endpoint table and one short curl example.
+- Architecture: the diagram, the folder table and at most four design points.
+- Tests: the commands and the current total.
+- Limitations: at most 12 short bullets. Keep every risk the rules can miss, possible false alarms, files that are not read, no login so local use only, and that a clean result does not mean secure.
+- Cloud resources, and How this was built with the full milestone table and the links to prompts.md and PRESENTATION.md.
+
+Remove: repeated statements, the list of settings read from each Terraform module (just name the four modules), the detailed AI limits, memory measurements, and the long curl walkthrough.
+
+B. Correct one fact in README.md and PRESENTATION.md: the AI review has now been tried with the real service on a small number of files, and it works. Its extra risks can differ between runs, and it often answers "cannot tell" when a value is not in the files. The automated tests still use a fake service.
+
+C. In prompts.md, the last heading jumps from "Prompt 17" to "Prompt 20". Renumber it to "Prompt 18" and continue from 19 with no gaps. Do not change the text or date of any prompt. Four short chat messages are not in the log, so change its first line to: "Every development prompt, verbatim, in order. Short chat messages, such as status questions, are left out." Make the same correction wherever README.md or PRESENTATION.md says that every prompt is logged.
 ```
